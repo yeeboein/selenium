@@ -241,6 +241,7 @@ fn smoke(app: AppHandle, what: String, value: String) -> R<bool> {
 }
 
 fn main() {
+    #[cfg(windows)] files::os::name_app();
     // With NVIDIA's driver the faster way of drawing often leaves the window blank on Linux.
     #[cfg(target_os = "linux")] if Path::new("/proc/driver/nvidia").exists() && std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() { std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1"); }
     let builder = tauri::Builder::default();

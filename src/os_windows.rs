@@ -7,6 +7,8 @@ use windows::{core::PCWSTR, Win32::{Foundation::*, Graphics::Gdi::*, Storage::Fi
 pub const BUSY: &[i32] = &[32, 33]; pub const LOCKED: i32 = 19; pub const FULL: &[i32] = &[112, 39]; pub const OTHER_DRIVE: i32 = 17;
 
 fn wide(p: &Path) -> Vec<u16> { p.as_os_str().encode_wide().chain([0]).collect() }
+/// Gives the taskbar a name for the app. Without one it goes by where the file is, and keeps showing the first logo it ever saw there.
+pub fn name_app() { unsafe { let _ = SetCurrentProcessExplicitAppUserModelID(windows::core::w!("yeeboein.Selenium")); } }
 /// USB sticks, memory cards and network drives have no Recycle Bin.
 pub fn has_bin(p: &Path) -> bool {
     let Some(root) = p.ancestors().last().filter(|r| r.has_root()) else { return false };
