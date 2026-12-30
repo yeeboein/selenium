@@ -232,6 +232,7 @@ fn smoke(app: AppHandle, what: String, value: String) -> R<bool> {
     let file = |k: &str| std::env::var_os(k).map(PathBuf::from).ok_or(k.to_string()); let e = |e: std::io::Error| e.to_string();
     match what.as_str() {
         "pick" => fs::write(file("SELENIUM_TEST_PICK")?, value).map_err(e)?,
+        "window" => return Ok(app.get_webview_window(&value).is_some_and(|w| w.is_visible().unwrap_or(false))),
         "exists" => return Ok(Path::new(&value).exists()),
         "shot" => { let to = file("SELENIUM_SMOKE_OUT")?.join(format!("{value}.png")); let mut c = if cfg!(target_os = "macos") { let mut c = std::process::Command::new("screencapture"); c.arg("-x"); c } else { let mut c = std::process::Command::new("import"); c.args(["-window", "root"]); c }; let _ = c.arg(to).output(); }
         "close" => app.get_webview_window("main").unwrap().close().map_err(|e| e.to_string())?,

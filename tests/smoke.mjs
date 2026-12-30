@@ -16,6 +16,13 @@ await new Promise((r) => setTimeout(r, 800)); app.kill(); const text = fs.exists
 if (!text.endsWith('PASSED') || text.includes('page error')) process.exit(1);
 const saw = text.match(/preview (.*)/)[1].split(',').map(Number), got = execFileSync(py, ['-c', 'import sys;from PIL import Image;i=Image.open(sys.argv[1]);print(*i.getpixel((1500,1180)),*i.getpixel((1500,1000)),*i.getpixel((1500,400)))', J(dir, 'Moved.jpg')]).toString().trim().split(' ').map(Number);
 saw.forEach((v, i) => assert.ok(Math.abs(v - got[i]) < 8, `saved ${got} but showed ${saw}`)); console.log('  ok saved file matches the preview');
+// What was really on the screen: a blank window has almost no bright spots.
+const seen = ['home', 'sort', 'styles', 'final', 'hidden', 'out', 'guides'].map((n) => J(base, `${n}.png`)).filter((f) => fs.existsSync(f));
+if (process.platform !== 'win32') assert.equal(seen.length, 7, `screenshots ${seen}`);
+if (seen.length) {
+  const lit = JSON.parse(execFileSync(py, [J(import.meta.dirname, 'lit.py'), ...seen]).toString()); console.log(`  lit ${lit}`);
+  seen.forEach((f, i) => assert.ok(lit[i] > 0.03, `${path.basename(f)} is blank`)); console.log('  ok every screen really shows');
+}
 const names = [text.match(/trashed (.*)/)[1], 'IMG_2.jpg', 'hidden.jpg'], bin = real ? (process.platform === 'darwin' ? J(process.env.HOME, '.Trash') : J(process.env.XDG_DATA_HOME || J(process.env.HOME, '.local/share'), 'Trash/files')) : env.SELENIUM_TEST_BIN;
 try { const list = fs.readdirSync(bin); for (const n of names) assert.ok(list.some((f) => f.startsWith(path.parse(n).name)), `${n} is not in the Trash: ${list}`); console.log('  ok all three originals are in the Trash'); } catch (e) { if (e.code === 'EPERM') console.log('  macOS does not let the test look inside the Trash'); else throw e; }
 console.log('smoke PASSED');

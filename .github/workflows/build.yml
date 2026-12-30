@@ -41,15 +41,26 @@ jobs:
       - name: Use the app (Windows)
         if: matrix.name == 'windows'
         run: node tests/smoke.mjs target/release/Selenium.exe test-output
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "screens-${{ matrix.name }}", path: "test-output/*.png", if-no-files-found: ignore }
       - name: Package (Linux)
         if: matrix.name == 'linux'
         run: npx -y @tauri-apps/cli@2 build --bundles deb,rpm,appimage
+      - name: Open the packages (Linux)
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get install -y ./target/release/bundle/deb/*.deb && dpkg -L selenium
+          chmod +x target/release/bundle/appimage/*.AppImage
+          xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session -- bash tests/packages.sh
       - name: Package (macOS, Apple and Intel chips)
         if: matrix.name == 'macos'
         run: rustup target add x86_64-apple-darwin aarch64-apple-darwin && npx -y @tauri-apps/cli@2 build --target universal-apple-darwin --bundles app,dmg
+      - name: Open the package (macOS)
+        if: matrix.name == 'macos'
+        run: |
+          hdiutil attach target/universal-apple-darwin/release/bundle/dmg/*.dmg -mountpoint /tmp/dmg && ls -la /tmp/dmg
+          cp -R /tmp/dmg/Selenium.app /Applications/
+          codesign --verify --deep --strict -v /Applications/Selenium.app && lipo -archs /Applications/Selenium.app/Contents/MacOS/*
+          open /Applications/Selenium.app && sleep 10 && pgrep -fl /Applications/Selenium.app
+          screencapture -x test-output/package-mac.png && python3 tests/lit.py test-output/package-mac.png
       - name: Package (Windows)
         if: matrix.name == 'windows'
         run: cargo build --release
@@ -63,3 +74,6 @@ jobs:
             target/release/bundle/appimage/*.AppImage
             target/universal-apple-darwin/release/bundle/dmg/*.dmg
             target/release/Selenium.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "screens-${{ matrix.name }}", path: "test-output/*.png", if-no-files-found: ignore }

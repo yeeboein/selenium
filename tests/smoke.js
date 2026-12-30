@@ -1,6 +1,6 @@
 // Runs inside the app (built with --features smoke) and uses it the way a person would. tests/smoke.mjs starts it and checks the files afterwards.
 if (window.top === window) addEventListener('DOMContentLoaded', () => setTimeout(async () => {
-  const run = window.__TAURI__.core.invoke, smoke = (what, value = '') => run('smoke', { what, value }), $ = (s) => document.querySelector(s), log = [], ok = (m) => log.push(`  ok ${m}`), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const run = window.__TAURI__.core.invoke, smoke = async (what, value = '') => { if (what === 'shot') await wait(1500); return run('smoke', { what, value }); }, $ = (s) => document.querySelector(s), log = [], ok = (m) => log.push(`  ok ${m}`), wait = (ms) => new Promise((r) => setTimeout(r, ms));
   addEventListener('error', (e) => log.push(`  page error: ${e.message}`)); addEventListener('unhandledrejection', (e) => log.push(`  page error: ${e.reason}`));
   const until = async (f, what, ms = 20000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error(`timed out: ${what} | toast: ${$('#toast')?.textContent}`); await wait(40); } };
   const need = (v, m) => { if (!v) throw new Error(m); }, click = async (s) => { (await until(() => $(s), s)).click(); await wait(60); }, toast = (t) => until(() => $('#toast').textContent.includes(t), `toast ${t}`), key = (k) => document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
@@ -16,7 +16,7 @@ if (window.top === window) addEventListener('DOMContentLoaded', () => setTimeout
     await smoke('pick', trip); await click('#goSort'); await click('#dlg [data-id=no]'); await until(() => $('.card.now img')?.naturalWidth > 0, 'first photo'); await smoke('shot', 'sort'); ok('photos show');
     for (let i = 0; i < 10; i++) { key(i === 4 ? 'ArrowLeft' : 'ArrowRight'); await wait(90); }
     await until(() => document.body.dataset.screen === 'finished', 'end of the stack'); await click('[data-act=trash]'); await until(() => $('.tile'), 'grid'); const cut = $('.tile .pic').title; await click('#go'); await until(() => document.body.dataset.screen === 'done', 'removal');
-    need(!(await smoke('exists', `${trip}/${cut}`)), `${cut} should be gone`); log.push(`trashed ${cut}`); ok('one photo went to the Trash'); await click('#fin');
+    need(!(await smoke('exists', `${trip}/${cut}`)), `${cut} should be gone`); log.push(`trashed ${cut}`); ok('one photo went to the Trash'); need(!document.querySelector('#bar button:disabled:not([hidden])'), 'window buttons work after removing'); await click('#fin');
     // editing
     await open(`${trip}/IMG_2.jpg`); const before = await pixel(.5, .5); need(before[3] === 255, `picture is drawn ${before}`); await click('#style'); await toast('Picked'); $('#styles').scrollIntoView(); await until(() => $('.styleTile canvas'), 'style pictures'); await wait(300); const after = await pixel(.5, .5); need(document.querySelectorAll('.styleTile').length > 290, 'styles'); await smoke('shot', 'styles'); ok(`hundreds of styles ${before} ${after}`);
     await click('#seeFinal'); await click('#before'); await until(() => $('.old canvas'), 'original'); need($('#split').offsetWidth > 100, 'line to drag'); await smoke('shot', 'final'); await click('#more'); ok('final view with the original');
@@ -30,7 +30,7 @@ if (window.top === window) addEventListener('DOMContentLoaded', () => setTimeout
     await click('#save'); await smoke('pick', `${dir}/Moved.jpg`); await click('#dlg [data-id=move]'); await toast('Saved as Moved.jpg'); need(!(await smoke('exists', `${dir}/hidden.jpg`)), 'original gone'); ok('saves elsewhere and deletes the original'); await until(() => $('#style'), 'editor again');
     // photos only the system can read
     if (SMOKE.heic) { const i = new Image(); await new Promise((y, n) => { i.onload = y; i.onerror = () => n(new Error('no HEIC preview')); i.src = `sel://localhost/?p=${encodeURIComponent(SMOKE.heic)}&s=600&v=1`; }); need(i.naturalWidth > 300, 'HEIC size'); ok('HEIC preview'); }
-    await click('#guides'); await wait(2500); await smoke('shot', 'guides'); ok('guides open');
+    await click('#guides'); await until(() => smoke('window', 'guide'), 'guides window'); await wait(1500); await smoke('shot', 'guides'); ok('guides open in their own window');
     // closing with unsaved edits asks first
     await click('[data-tool=light]'); slide('bright', 20); await wait(100); await smoke('close'); await until(() => $('#dlg[open]'), 'question before closing'); ok('asks before closing with unsaved edits');
     log.push('PASSED');

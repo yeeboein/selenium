@@ -370,7 +370,7 @@ async function carryOut(act, dest) {
   const list = stackOf(CUT), keep = stackOf(KEEP);
   if (!list.length) { store.clear(); return done({ title: 'Nothing was removed', text: `All ${plural(keep.length)} are in your main stack.` }); }
   const go = $('#go');
-  $$('button').forEach((b) => { b.disabled = true; });
+  $$('#view button, #back, #barTools button').forEach((b) => { b.disabled = true; }); // not the window buttons, which nothing would switch back on
   go.classList.add('busy');
   api.onProgress((n, total) => { if (go.isConnected) go.textContent = `${n.toLocaleString()} of ${total.toLocaleString()}`; });
   try {
