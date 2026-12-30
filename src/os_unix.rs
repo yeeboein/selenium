@@ -19,7 +19,8 @@ pub fn recycle(p: &Path) -> R<()> {
 pub fn show(path: &Path) { let mut c = Command::new("open"); if !path.is_dir() { c.arg("-R"); } let _ = c.arg(path).spawn(); }
 #[cfg(not(target_os = "macos"))]
 pub fn show(path: &Path) {
-    let uri = format!("file://{}", percent_encoding::utf8_percent_encode(&path.to_string_lossy(), &percent_encoding::NON_ALPHANUMERIC.remove(b'/').remove(b'.').remove(b'-').remove(b'_')));
+    const PLAIN: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHANUMERIC.remove(b'/').remove(b'.').remove(b'-').remove(b'_');
+    let uri = format!("file://{}", percent_encoding::utf8_percent_encode(&path.to_string_lossy(), PLAIN));
     let asked = !path.is_dir() && Command::new("dbus-send").args(["--session", "--print-reply", "--dest=org.freedesktop.FileManager1", "/org/freedesktop/FileManager1", "org.freedesktop.FileManager1.ShowItems", &format!("array:string:{uri}"), "string:"]).output().is_ok_and(|o| o.status.success());
     if !asked { let _ = Command::new("xdg-open").arg(if path.is_dir() { path } else { path.parent().unwrap_or(path) }).spawn(); }
 }
