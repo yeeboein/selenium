@@ -1,0 +1,40 @@
+[package]
+name = "selenium"
+version = "2.0.0"
+description = "Selenium"
+edition = "2021"
+
+[lib]
+name = "selenium"
+path = "src/lib.rs"
+
+[[bin]]
+name = "Selenium"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["custom-protocol"] }
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rayon = "1"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp", "tiff"] }
+jpeg-decoder = "0.3"
+jpeg-encoder = { version = "0.6", features = ["simd"] }
+fast_image_resize = { version = "5", features = ["image"] }
+rfd = "0.15"
+percent-encoding = "2"
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_Graphics_Gdi"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "unwind"
+strip = true
+
+[profile.dev]
+opt-level = 2

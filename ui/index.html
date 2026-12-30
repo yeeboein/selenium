@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Selenium</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="bar" data-tauri-drag-region>
+  <button id="back" class="ghost" hidden></button>
+  <div id="where"></div>
+  <div id="barTools" data-tauri-drag-region></div>
+  <button id="guides" class="ghost"></button>
+  <div id="win"><button data-win="min" aria-label="Minimize"><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></button><button data-win="max" aria-label="Maximize"><svg viewBox="0 0 10 10"><path d="M.5.5h9v9h-9z"/></svg></button><button data-win="close" aria-label="Close"><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10"/></svg></button></div>
+</header>
+<main id="view"></main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
