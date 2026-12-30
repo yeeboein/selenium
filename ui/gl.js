@@ -105,7 +105,7 @@ export class Engine {
   soft(w, h, bytes) { this.fill(2, w, h, bytes); }
   mask(canvas) { const gl = this.gl; gl.activeTexture(gl.TEXTURE3); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, canvas); }
   // a wide blur of the mark, for shading that follows its edge
-  rim(canvas) { const gl = this.gl; gl.activeTexture(gl.TEXTURE5); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, canvas); }
+  rim(w, h, bytes) { this.fill(5, w, h, bytes); }
   // the strong contrast view; call with nothing to hand its memory back
   see(w = 1, h = 1, bytes = new Uint8Array(4)) { this.fill(6, w, h, bytes, true); }
   sky(w, h, bytes, bottom) { this.bottom = bottom; if (bytes.length) this.fill(4, w, h, bytes); else this.fill(4, 1, 1, new Uint8Array(1)); }

@@ -1,0 +1,65 @@
+name: Build
+on:
+  push: { branches: [main], paths-ignore: ['**.md'] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "build-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux, os: ubuntu-22.04 }
+          - { name: macos, os: macos-15 }
+          - { name: windows, os: windows-latest }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: Swatinem/rust-cache@v2
+      - run: pip install pillow
+      - name: Linux libraries
+        if: matrix.name == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev patchelf libfuse2 rpm xvfb openbox dbus-x11 imagemagick
+      - name: Unit tests
+        run: cargo test --release --lib
+      - name: Build the test version
+        run: cargo build --release --features smoke
+      - name: Use the app (Linux)
+        if: matrix.name == 'linux'
+        run: xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session -- bash -c 'openbox & sleep 1; node tests/smoke.mjs target/release/Selenium test-output real'
+      - name: Use the app (macOS)
+        if: matrix.name == 'macos'
+        run: node tests/smoke.mjs target/release/Selenium test-output real
+      - name: Use the app (Windows)
+        if: matrix.name == 'windows'
+        run: node tests/smoke.mjs target/release/Selenium.exe test-output
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "screens-${{ matrix.name }}", path: "test-output/*.png", if-no-files-found: ignore }
+      - name: Package (Linux)
+        if: matrix.name == 'linux'
+        run: npx -y @tauri-apps/cli@2 build --bundles deb,rpm,appimage
+      - name: Package (macOS, Apple and Intel chips)
+        if: matrix.name == 'macos'
+        run: rustup target add x86_64-apple-darwin aarch64-apple-darwin && npx -y @tauri-apps/cli@2 build --target universal-apple-darwin --bundles app,dmg
+      - name: Package (Windows)
+        if: matrix.name == 'windows'
+        run: cargo build --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: selenium-${{ matrix.name }}
+          if-no-files-found: error
+          path: |
+            target/release/bundle/deb/*.deb
+            target/release/bundle/rpm/*.rpm
+            target/release/bundle/appimage/*.AppImage
+            target/universal-apple-darwin/release/bundle/dmg/*.dmg
+            target/release/Selenium.exe

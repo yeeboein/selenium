@@ -1,4 +1,4 @@
-# A camera built from triangles on a rounded blue square. Writes icon.ico and ui/logo.svg from the same shapes.
+# A camera built from triangles on a rounded blue square. Writes icon.ico, icon.png, icon.icns and ui/logo.svg from the same shapes.
 # python icons/make.py <preview.png>
 from PIL import Image, ImageDraw
 import math, sys
@@ -17,6 +17,8 @@ def draw(s):
     return im.resize((s, s), Image.LANCZOS)
 ims = [draw(s) for s in (256, 128, 64, 48, 32, 24, 16)]
 ims[0].save('icons/icon.ico', append_images=ims[1:], sizes=[i.size for i in ims])
+ims[0].save('icons/icon.png')
+mac = Image.new('RGBA', (1024, 1024)); mac.alpha_composite(draw(824), (100, 100)); mac.save('icons/icon.icns') # Mac icons leave a margin
 svg = ''.join(f'<path fill="{c}" stroke="{c}" stroke-width=".3" d="M' + 'L'.join(f'{x:.2f} {y:.2f}' for x, y in t) + 'Z"/>' for t, c in tris)
 open('ui/logo.svg', 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14.7" fill="{BLUE}"/>{svg}</svg>')
 sheet = Image.new('RGBA', (640, 270), '#07090d'); x = 6

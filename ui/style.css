@@ -303,3 +303,6 @@ body.guide { grid-template-rows: 48px minmax(0, 1fr); }
 .paint { display: flex; height: 52px; border-radius: 6px; overflow: hidden; align-self: start; }
 .paint i { flex: 1; }
 .big { font-size: 34px; font-weight: 600; color: var(--tone); line-height: 1; }
+/* macOS draws its own window buttons, on the left */
+.mac #win { display: none; }
+.mac #bar { padding-left: 84px; }

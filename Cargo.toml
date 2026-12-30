@@ -1,7 +1,7 @@
 [package]
 name = "selenium"
 version = "2.0.0"
-description = "Selenium"
+description = "Sort and edit your photos"
 edition = "2021"
 
 [lib]
@@ -27,7 +27,17 @@ jpeg-encoder = { version = "0.6", features = ["simd"] }
 fast_image_resize = { version = "5", features = ["image"] }
 rfd = "0.15"
 percent-encoding = "2"
+
+[target.'cfg(windows)'.dependencies]
 windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_Graphics_Gdi"] }
+
+[target.'cfg(not(windows))'.dependencies]
+trash = "5"
+pollster = "0.4"
+
+[features]
+# Only for tests/smoke.mjs.
+smoke = []
 
 [profile.release]
 opt-level = 3

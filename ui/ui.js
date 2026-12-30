@@ -2,7 +2,11 @@ export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const plural = (n, w = 'photo') => `${n.toLocaleString()} ${w}${n === 1 ? '' : 's'}`;
-export const src = (p, long = 1400) => `http://sel.localhost/?p=${encodeURIComponent(p.path)}&s=${long}&v=${p.mtime}`;
+// What this computer calls things.
+export const MAC = /Macintosh/.test(navigator.userAgent), WIN = /Windows/.test(navigator.userAgent);
+export const BIN = WIN ? 'Recycle Bin' : 'Trash', PC = WIN ? 'this PC' : 'this computer';
+if (MAC) document.documentElement.classList.add('mac');
+export const src = (p, long = 1400) => `${WIN ? 'http://sel.localhost' : 'sel://localhost'}/?p=${encodeURIComponent(p.path)}&s=${long}&v=${p.mtime}`;
 export const size = (b) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
 
 const P = {

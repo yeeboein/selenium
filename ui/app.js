@@ -1,4 +1,4 @@
-import { $, $$, esc, plural, src, size, icon, toast, hush, ask, oops, bar, api, on } from './ui.js';
+import { BIN, PC, MAC, $, $$, esc, plural, src, size, icon, toast, hush, ask, oops, bar, api, on } from './ui.js';
 import { openEditor, guideTry, editorKey, leaveEditor, shutEditor, fixAll } from './editor.js';
 
 const view = $('#view');
@@ -147,7 +147,7 @@ function sort() {
   onKey = (e) => {
     if (e.key === 'ArrowLeft') decide(CUT);
     else if (e.key === 'ArrowRight') decide(KEEP);
-    else if (e.key === 'Backspace' || e.key === 'ArrowUp' || e.key === 'ArrowDown' || (e.ctrlKey && e.key === 'z')) undo();
+    else if (e.key === 'Backspace' || e.key === 'ArrowUp' || e.key === 'ArrowDown' || ((MAC ? e.metaKey : e.ctrlKey) && e.key === 'z')) undo();
     else if (e.key === ' ' && !e.target.closest('button')) $('.card.now')?.classList.toggle('flip');
     else return;
     e.preventDefault();
@@ -276,10 +276,10 @@ async function finished() {
       <h2>Want another look first?</h2>
       <div class="rows pair">${pile(CUT, cut, 'Separation stack')}${pile(KEEP, keep, 'Main stack')}</div>
       <h2>What should happen to the separation stack?</h2>
-      ${bin ? '' : '<p class="notice">These photos are on a USB stick, memory card or network drive. Those have no Recycle Bin, so deleting there can’t be undone.</p>'}
+      ${bin ? '' : `<p class="notice">These photos are on a USB stick, memory card or another drive. Selenium can’t use the ${BIN} there, so deleting can’t be undone.</p>`}
       <div class="rows">
-        ${bin ? `<button class="row" data-act="trash">${icon('bin')}<span><b>Delete them</b><small>They go to the Recycle Bin, so you can still get them back.</small></span></button>`
-        : `<button class="row" data-act="pc">${icon('save')}<span><b>Take them off the drive, keep them on this PC</b><small>Safest. They go to Pictures, in “Removed by Selenium”.</small></span></button>
+        ${bin ? `<button class="row" data-act="trash">${icon('bin')}<span><b>Delete them</b><small>They go to the ${BIN}, so you can still get them back.</small></span></button>`
+        : `<button class="row" data-act="pc">${icon('save')}<span><b>Take them off the drive, keep them on ${PC}</b><small>Safest. They go to Pictures, in “Removed by Selenium”.</small></span></button>
         <button class="row" data-act="erase">${icon('bin')}<span><b>Delete them for good</b><small>Frees the space right away. You can’t get them back.</small></span></button>`}
         <button class="row" data-act="own">${icon('stack')}<span><b>Put them in their own folder</b><small>Makes a folder called “Separation stack” inside ${esc(S.name)}.</small></span></button>
         <button class="row" data-act="move">${icon('folder')}<span><b>Move them somewhere else</b><small>You pick the folder.</small></span></button>
@@ -314,7 +314,7 @@ function review(act, dest) {
     $('[data-tab=cut]').innerHTML = `Separation stack <b>${c.toLocaleString()}</b>`;
     $('[data-tab=keep]').innerHTML = `Main stack <b>${k.toLocaleString()}</b>`;
     $$('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === tab));
-    $('#dockText').textContent = !c ? 'The separation stack is empty, so nothing will be removed.' : act === 'erase' ? 'This can’t be undone.' : del ? `${plural(k)} in the main stack will stay.` : `They will go to ${act === 'own' ? 'Separation stack' : act === 'pc' ? 'Pictures on this PC' : folder}. ${plural(k)} will stay.`;
+    $('#dockText').textContent = !c ? 'The separation stack is empty, so nothing will be removed.' : act === 'erase' ? 'This can’t be undone.' : del ? `${plural(k)} in the main stack will stay.` : `They will go to ${act === 'own' ? 'Separation stack' : act === 'pc' ? `Pictures on ${PC}` : folder}. ${plural(k)} will stay.`;
     const go = $('#go');
     go.textContent = !c ? 'Finish' : act === 'erase' ? `Delete ${plural(c)} for good` : del ? `Delete ${plural(c)}` : `Move ${plural(c)}`;
     go.classList.toggle('danger', !!c && del);
@@ -339,7 +339,7 @@ function review(act, dest) {
   $('#swipe').onclick = () => again(tab, () => review(act, dest));
   $('#go').onclick = async () => {
     const n = stackOf(CUT).length;
-    if (act === 'erase' && n && (await ask(`Delete ${plural(n)} for good?`, 'This drive has no Recycle Bin, so there is no way to get them back.', [{ id: 'no', label: 'Keep them', main: true }, { id: 'yes', label: 'Delete for good' }])) !== 'yes') return;
+    if (act === 'erase' && n && (await ask(`Delete ${plural(n)} for good?`, `This drive has no ${BIN}, so there is no way to get them back.`, [{ id: 'no', label: 'Keep them', main: true }, { id: 'yes', label: 'Delete for good' }])) !== 'yes') return;
     carryOut(act, dest);
   };
   fill();
@@ -385,7 +385,7 @@ async function carryOut(act, dest) {
     const name = dir && dir.split(/[\\/]/).filter(Boolean).pop();
     done({
       title: ok.length ? (del ? `${plural(ok.length)} deleted` : `${plural(ok.length)} moved`) : 'No photos were removed',
-      text: `${ok.length ? (act === 'erase' ? 'They are gone from the drive. ' : del ? `You can restore ${ok.length === 1 ? 'it' : 'them'} from the Recycle Bin. ` : `${ok.length === 1 ? 'It is' : 'They are'} in ${name}. `) : ''}${keep.length ? `Your main stack has ${plural(keep.length)}, right where ${keep.length === 1 ? 'it was' : 'they were'}.` : ''}`,
+      text: `${ok.length ? (act === 'erase' ? 'They are gone from the drive. ' : del ? `You can restore ${ok.length === 1 ? 'it' : 'them'} from the ${BIN}. ` : `${ok.length === 1 ? 'It is' : 'They are'} in ${name}. `) : ''}${keep.length ? `Your main stack has ${plural(keep.length)}, right where ${keep.length === 1 ? 'it was' : 'they were'}.` : ''}`,
       bad, moved: del ? null : ok.filter((r) => r.to !== r.path), dir,
     });
   } catch (e) { oops(e); review(act, dest); }

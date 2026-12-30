@@ -1,4 +1,4 @@
-import { $, $$, esc, icon, toast, hush, ask, oops, bar, api } from './ui.js';
+import { BIN, PC, MAC, $, $$, esc, icon, toast, hush, ask, oops, bar, api } from './ui.js';
 import { Engine, LOOKS, LINE, NOMIX, smooth } from './gl.js';
 
 const ZERO = { bright: 0, contrast: 0, color: 0, warmth: 0, tint: 0, shadows: 0, highlights: 0, detail: 0, vignette: 0, rescue: 0, haze: 0, blacks: 0, whites: 0, vibrance: 0, clarity: 0, sky: 0 };
@@ -122,7 +122,7 @@ function setZoom(z) {
 }
 function layout() {
   bar({ back: 'Back', onBack: exit, where: `<b>${esc(E.photo.name)}</b>`,
-    tools: `<button class="ghost" id="undo" title="Undo (Ctrl+Z)">${icon('undo')}Undo</button><button class="ghost" id="redo" title="Redo (Ctrl+Y)" aria-label="Redo">${icon('redo')}</button><button class="ghost" id="cmp">${icon('eye')}Hold to see before</button><button class="primary" id="save">${icon('save')}Save</button>` });
+    tools: `<button class="ghost" id="undo" title="Undo (${MAC ? '⌘Z' : 'Ctrl+Z'})">${icon('undo')}Undo</button><button class="ghost" id="redo" title="Redo (${MAC ? '⇧⌘Z' : 'Ctrl+Y'})" aria-label="Redo">${icon('redo')}</button><button class="ghost" id="cmp">${icon('eye')}Hold to see before</button><button class="primary" id="save">${icon('save')}Save</button>` });
   $('#view').innerHTML = `<div class="editor">
     <nav class="rail">${TOOLS.map(([id, n]) => `<button data-tool="${id}">${icon(id === 'looks' ? 'wand' : id)}${n}</button>`).join('')}<button id="seeFinal">${icon('eye')}Final</button></nav>
     <div class="stage"><div class="scroll" id="scroll"><div class="sheet" id="sheet"><canvas id="cv"></canvas><svg id="over" preserveAspectRatio="none"></svg><div class="frame" id="frame" hidden></div><div class="brush" id="brush"></div></div></div>
@@ -483,12 +483,13 @@ function paintMask(live) {
 // A blur of the mark, as wide as the marked thing is thick. The shading for "Bring it out" follows it.
 function rim() {
   if (E.rimmed || !E.mask) return;
-  const w = Math.ceil(E.sw / 2), h = Math.ceil(E.sh / 2), c = E.rim ||= document.createElement('canvas'); c.width = w; c.height = h;
-  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(E.mask.canvas, 0, 0, w, h);
-  const d = x.getImageData(0, 0, w, h).data, on = (i) => d[i * 4] > 127; let area = 0, edge = 0;
-  for (let i = 0; i < w * (h - 1); i++) if (on(i)) { area++; if (!on(i + 1) || !on(i + w) || !on(i - 1) || !on(i - w)) edge++; }
-  x.filter = `blur(${clamp(area / Math.max(edge, 1) / 3, 1, 40)}px)`; x.drawImage(E.mask.canvas, 0, 0, w, h);
-  gl.rim(c); E.rimmed = true;
+  const w = Math.ceil(E.sw / 2), h = Math.ceil(E.sh / 2), d = E.mask.getImageData(0, 0, E.sw, E.sh).data; let a = new Float32Array(w * h), b = new Float32Array(w * h), area = 0, edge = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) a[y * w + x] = d[(Math.min(y * 2, E.sh - 1) * E.sw + Math.min(x * 2, E.sw - 1)) * 4];
+  for (let i = 0; i < w * (h - 1); i++) if (a[i] > 127) { area++; if (!(a[i + 1] > 127 && a[i + w] > 127 && a[i - 1] > 127 && a[i - w] > 127)) edge++; }
+  const r = clamp(Math.round(area / Math.max(edge, 1) / 3 - 0.5), 1, 40), k = 1 / (2 * r + 1);
+  const run = (from, to, n, m, next, step) => { for (let q = 0; q < m; q++) { const o = q * next, last = o + (n - 1) * step; let s = from[o] * (r + 1); for (let p = 1; p <= r; p++) s += from[o + Math.min(p, n - 1) * step]; for (let p = 0, at = o; p < n; p++, at += step) { to[at] = s * k; s += from[p + r + 1 < n ? at + (r + 1) * step : last] - from[p > r ? at - r * step : o]; } } };
+  for (let t = 0; t < 3; t++) { run(a, b, w, h, w, 1); run(b, a, h, w, 1, w); }
+  E.rim = Uint8Array.from(a, (v) => v + 0.5); gl.rim(w, h, E.rim); E.rimmed = true;
 }
 // The strong contrast view, for finding things that blend into the sky.
 const SEE = ['Shows faint edges, like a white plane in a white sky, so you can mark them.', 'This is only for looking. Paint over the hidden part with Smart brush, then go back to normal view.'];
@@ -599,9 +600,9 @@ async function sendMask() {
   if (!E.st.shape.length) return api.setMask(new Uint8Array(0));
   paintMask();
   rim();
-  const n = E.sw * E.sh, d = E.mask.getImageData(0, 0, E.sw, E.sh).data, r = E.rim.getContext('2d').getImageData(0, 0, E.rim.width, E.rim.height).data, out = new Uint8Array(n + r.length / 4);
+  const n = E.sw * E.sh, d = E.mask.getImageData(0, 0, E.sw, E.sh).data, out = new Uint8Array(n + E.rim.length);
   for (let i = 0; i < n; i++) out[i] = d[i * 4];
-  for (let i = 0; i < r.length / 4; i++) out[n + i] = r[i * 4];
+  out.set(E.rim, n);
   return api.setMask(out);
 }
 // The finished picture on its own: cropped, with every edit, and one big button.
@@ -647,8 +648,8 @@ function askSave(canSwap) {
   const notes = () => {
     const n = clean(), changed = n !== stem;
     $('[data-id=copy] small', d).textContent = `Saved as ${changed ? n : `${stem} edited`}${copyExt}, next to the original.`;
-    if (canSwap) $('[data-id=replace] small', d).textContent = `${changed ? `Renamed to ${n}${ext}. ` : ''}${E.bin === false ? 'There is no Recycle Bin on this drive, so the old version is kept in Pictures on this PC.' : 'The old version goes to the Recycle Bin.'}`;
-    $('[data-id=move] small', d).textContent = E.bin === false ? 'You pick the place. This drive has no Recycle Bin, so the original is kept in Pictures on this PC.' : 'You pick the place. The original goes to the Recycle Bin.';
+    if (canSwap) $('[data-id=replace] small', d).textContent = `${changed ? `Renamed to ${n}${ext}. ` : ''}${E.bin === false ? `There is no ${BIN} on this drive, so the old version is kept in Pictures on ${PC}.` : `The old version goes to the ${BIN}.`}`;
+    $('[data-id=move] small', d).textContent = E.bin === false ? `You pick the place. This drive has no ${BIN}, so the original is kept in Pictures on ${PC}.` : `You pick the place. The original goes to the ${BIN}.`;
     for (const id of ['copy', 'replace', 'as', 'move']) { const b = $(`[data-id=${id}]`, d); if (b) b.disabled = !n; }
   };
   box.oninput = notes; notes();
@@ -682,7 +683,7 @@ async function save() {
       me.saved = state;
       const moved = mode === 'move', swap = moved || mode === 'replace';
       if (swap) me.replaced = r.photo;
-      toast(moved ? `Saved as ${r.photo.name}. The original is in ${r.kept ? 'Pictures on this PC' : 'the Recycle Bin'}.` : mode === 'replace' ? `Original replaced${r.photo.name !== me.photo.name ? `, now called ${r.photo.name}` : ''}${r.kept ? '. The old one is in Pictures.' : ''}` : `Saved as ${r.photo.name}`, 'Show it', () => api.show(r.photo.path));
+      toast(moved ? `Saved as ${r.photo.name}. The original is in ${r.kept ? `Pictures on ${PC}` : `the ${BIN}`}.` : mode === 'replace' ? `Original replaced${r.photo.name !== me.photo.name ? `, now called ${r.photo.name}` : ''}${r.kept ? '. The old one is in Pictures.' : ''}` : `Saved as ${r.photo.name}`, 'Show it', () => api.show(r.photo.path));
       // The file on disk now has these edits, so carry on from it instead of adding them twice.
       if (swap) { const { back, replaced } = me; api.setDirty(false); gl.close(); gl = null; await openEditor(r.photo, (later) => back(later || replaced)); }
     }
@@ -712,7 +713,7 @@ export async function fixAll(photos, edits) {
 export function editorKey(e) {
   if (!E || E.busy) return;
   const k = e.key.toLowerCase();
-  if (!e.ctrlKey) return;
+  if (!(MAC ? e.metaKey : e.ctrlKey)) return;
   if (k === 's') { e.preventDefault(); save(); }
   else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); travel(1); }
   else if (k === 'z') { e.preventDefault(); travel(-1); }
